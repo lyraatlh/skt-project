@@ -22,7 +22,7 @@ async def run(count: int) -> int:
     if not 1 <= count <= len(VOTERS):
         raise SystemExit(f"Jumlah suara harus antara 1 dan {len(VOTERS)}.")
     if not CLOUD_URL:
-        raise SystemExit("Set CLOUD_TEST_URL ke URL Cloud benchmark, misalnya http://192.168.137.1:9190.")
+        raise SystemExit("Set CLOUD_TEST_URL ke URL papan Cloud benchmark, misalnya http://192.168.137.1:9191.")
 
     timeout = httpx.Timeout(15.0)
     async with httpx.AsyncClient(timeout=timeout) as client:
