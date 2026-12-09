@@ -9,9 +9,10 @@ from uuid import UUID
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
+from fastapi.responses import JSONResponse
 from starlette.requests import Request
 
-from cloud_common import VALID_OPTIONS, audit, db, initialize_db, normalize_voter_id, read_health, write_tx
+from cloud_common import VALID_OPTIONS, audit, db, initialize_db, normalize_voter_id, read_events, read_health, record_event, write_tx
 
 SHARED_TOKEN = os.getenv("SHARED_TOKEN", "")
 
@@ -22,6 +23,10 @@ class BallotPayload(BaseModel):
     choices: list[str] = Field(min_length=1, max_length=6)
     timestamp_edge: str
     edge_seq: int | None = Field(default=None, ge=1)
+
+
+class ClockPing(BaseModel):
+    seq: int = Field(ge=1)
 
 
 def require_token(request: Request, x_vote_token: str | None = Header(default=None)):
@@ -48,8 +53,28 @@ def health():
     return read_health("cloud-receiver")
 
 
+@app.get("/event")
+def events():
+    return read_events()
+
+
+@app.post("/api/cloud/clock", dependencies=[Depends(require_token)])
+def clock_ping(ping: ClockPing, x_lamport_clock: int = Header(ge=1)):
+    record_event(
+        "terima",
+        seq=ping.seq,
+        from_service="edge-api",
+        from_lamport=x_lamport_clock,
+    )
+    reply_lamport = record_event("kirim", seq=ping.seq, send_to="edge-api")
+    return JSONResponse(
+        {"status": "OK", "seq": ping.seq},
+        headers={"X-Lamport-Clock": str(reply_lamport)},
+    )
+
+
 @app.post("/api/cloud/votes", status_code=201, dependencies=[Depends(require_token)])
-def receive_vote(ballot: BallotPayload):
+def receive_vote(ballot: BallotPayload, x_lamport_clock: int | None = Header(default=None, ge=1)):
     voter_id = normalize_voter_id(ballot.voter_id)
     choices = list(dict.fromkeys(choice.strip().upper() for choice in ballot.choices))
     if not choices or not set(choices).issubset(VALID_OPTIONS):
@@ -57,22 +82,42 @@ def receive_vote(ballot: BallotPayload):
     if ballot.transaction_id.version != 4:
         raise HTTPException(status_code=400, detail="transaction_id harus UUIDv4.")
     tx_id = str(ballot.transaction_id)
+    if x_lamport_clock is not None:
+        record_event(
+            "terima",
+            seq=ballot.edge_seq,
+            from_service="edge-api",
+            from_lamport=x_lamport_clock,
+        )
 
     try:
         with db() as conn, write_tx(conn):
-            if conn.execute("SELECT 1 FROM cloud_ballots WHERE transaction_id=?", (tx_id,)).fetchone():
+            duplicate_tx = conn.execute("SELECT 1 FROM cloud_ballots WHERE transaction_id=?", (tx_id,)).fetchone()
+            if duplicate_tx:
                 audit(f"DUPLICATE_TRANSACTION tx={tx_id}")
-                return {"status": "ALREADY_RECORDED", "transaction_id": tx_id}
-            if conn.execute("SELECT 1 FROM cloud_settings WHERE key='poll_open' AND value='1'").fetchone() is None:
+                status = "ALREADY_RECORDED"
+            else:
+                status = "ACCEPTED"
+            if not duplicate_tx and conn.execute("SELECT 1 FROM cloud_settings WHERE key='poll_open' AND value='1'").fetchone() is None:
                 raise HTTPException(status_code=403, detail="Pemungutan suara sudah ditutup.")
-            if conn.execute("SELECT 1 FROM cloud_ballots WHERE voter_id=?", (voter_id,)).fetchone():
+            if not duplicate_tx and conn.execute("SELECT 1 FROM cloud_ballots WHERE voter_id=?", (voter_id,)).fetchone():
                 audit(f"REJECTED_DUPLICATE_VOTER voter={voter_id} tx={tx_id}")
                 raise HTTPException(status_code=409, detail=f"Pemilih {voter_id} sudah menyerahkan suara.")
-            conn.execute(
-                "INSERT INTO cloud_ballots(transaction_id,voter_id,choices_json,timestamp_edge,edge_seq,received_at) VALUES(?,?,?,?,?,?)",
-                (tx_id, voter_id, json.dumps(choices), ballot.timestamp_edge, ballot.edge_seq, datetime.now(timezone.utc).isoformat()),
-            )
+            if not duplicate_tx:
+                conn.execute(
+                    "INSERT INTO cloud_ballots(transaction_id,voter_id,choices_json,timestamp_edge,edge_seq,received_at) VALUES(?,?,?,?,?,?)",
+                    (tx_id, voter_id, json.dumps(choices), ballot.timestamp_edge, ballot.edge_seq, datetime.now(timezone.utc).isoformat()),
+                )
     except sqlite3.IntegrityError:
         raise HTTPException(status_code=409, detail=f"Pemilih {voter_id} sudah menyerahkan suara.")
-    audit(f"ACCEPTED tx={tx_id} voter={voter_id} choices={','.join(choices)}")
-    return {"status": "ACCEPTED", "transaction_id": tx_id}
+    if status == "ACCEPTED":
+        audit(f"ACCEPTED tx={tx_id} voter={voter_id} choices={','.join(choices)}")
+    headers = {}
+    if x_lamport_clock is not None:
+        reply_lamport = record_event("kirim", seq=ballot.edge_seq, send_to="edge-api")
+        headers["X-Lamport-Clock"] = str(reply_lamport)
+    return JSONResponse(
+        {"status": status, "transaction_id": tx_id},
+        status_code=200 if status == "ALREADY_RECORDED" else 201,
+        headers=headers,
+    )

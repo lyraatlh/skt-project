@@ -12,6 +12,7 @@ services:
       SHARED_TOKEN: ${SHARED_TOKEN:?Isi SHARED_TOKEN di file .env (salin dari .env.example)}
       CLOUD_DATA_DIR: /app/data
       CLOUD_LOG_DIR: /app/logs
+      EVENT_CLOCK_OFFSET_MS: ${EVENT_CLOCK_OFFSET_MS:-0}
     volumes:
       - cloud_data:/app/data
       - cloud_logs:/app/logs
