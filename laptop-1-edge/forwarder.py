@@ -5,7 +5,11 @@ import json
 
 import httpx
 
+<<<<<<< HEAD
 from edge_common import CLOUD_URL, POLL_SECONDS, RETRY_SECONDS, SHARED_TOKEN, audit, db, get_setting, initialize_db
+=======
+from edge_common import CLOUD_URL, POLL_SECONDS, RETRY_SECONDS, SHARED_TOKEN, audit, db, get_setting, initialize_db, record_event
+>>>>>>> origin/aim
 
 
 def detail_of(response: httpx.Response) -> str:
@@ -20,11 +24,27 @@ async def send(client: httpx.AsyncClient, ballot) -> bool:
     tx = ballot["transaction_id"]
     payload = {"transaction_id": tx, "voter_id": ballot["voter_id"], "choices": json.loads(ballot["choices_json"]),
                "timestamp_edge": ballot["timestamp_edge"], "edge_seq": ballot["edge_seq"]}
+<<<<<<< HEAD
     try:
         response = await client.post(f"{CLOUD_URL}/api/cloud/votes", json=payload, headers={"X-Vote-Token": SHARED_TOKEN})
     except httpx.RequestError as error:
         audit(f"CLOUD_UNREACHABLE tx={tx} error={type(error).__name__}")
         return False
+=======
+    lamport = record_event("kirim", seq=ballot["edge_seq"], send_to="cloud-api")
+    try:
+        response = await client.post(
+            f"{CLOUD_URL}/api/cloud/votes",
+            json=payload,
+            headers={"X-Vote-Token": SHARED_TOKEN, "X-Lamport-Clock": str(lamport)},
+        )
+    except httpx.RequestError as error:
+        audit(f"CLOUD_UNREACHABLE tx={tx} error={type(error).__name__}")
+        return False
+    remote_lamport = response.headers.get("X-Lamport-Clock")
+    if remote_lamport is not None:
+        record_event("terima", seq=ballot["edge_seq"], from_service="cloud-api", from_lamport=int(remote_lamport))
+>>>>>>> origin/aim
     code = response.status_code
     if code in (200, 201):
         with db() as conn:

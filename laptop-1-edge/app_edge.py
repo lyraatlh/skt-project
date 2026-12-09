@@ -16,7 +16,11 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 from starlette.requests import Request
 
+<<<<<<< HEAD
 from edge_common import CLOUD_URL, VALID_OPTIONS, VALID_VOTERS, audit, db, get_setting, initialize_db, write_tx
+=======
+from edge_common import CLOUD_URL, SHARED_TOKEN, VALID_OPTIONS, VALID_VOTERS, audit, db, get_setting, initialize_db, record_event, write_tx
+>>>>>>> origin/aim
 
 WAIT_FOR_FORWARDER_SECONDS = 3.0
 
@@ -91,6 +95,39 @@ def simulate_partition(settings: PartitionInput):
     return {"cloud": "ONLINE" if settings.connected else "OFFLINE", "connected": settings.connected}
 
 
+<<<<<<< HEAD
+=======
+@app.post("/api/edge/clock-test")
+async def clock_test():
+    """Run a Lamport round-trip without recording a ballot."""
+    if not CLOUD_URL:
+        raise HTTPException(status_code=503, detail="CLOUD_API_URL belum diatur.")
+    if not SHARED_TOKEN:
+        raise HTTPException(status_code=503, detail="SHARED_TOKEN belum diatur.")
+
+    seq = time.time_ns() // 1_000_000
+    lamport = record_event("kirim", seq=seq, send_to="cloud-api")
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            response = await client.post(
+                f"{CLOUD_URL}/api/cloud/clock",
+                json={"seq": seq},
+                headers={"X-Vote-Token": SHARED_TOKEN, "X-Lamport-Clock": str(lamport)},
+            )
+    except httpx.RequestError as error:
+        audit(f"CLOCK_TEST_UNREACHABLE error={type(error).__name__}")
+        raise HTTPException(status_code=502, detail="Cloud tidak dapat dijangkau untuk uji Lamport.") from error
+
+    if not response.is_success:
+        raise HTTPException(status_code=502, detail=f"Cloud menolak uji Lamport (HTTP {response.status_code}).")
+    remote_lamport = response.headers.get("X-Lamport-Clock")
+    if remote_lamport is None:
+        raise HTTPException(status_code=502, detail="Cloud tidak mengembalikan X-Lamport-Clock.")
+    record_event("terima", seq=seq, from_service="cloud-api", from_lamport=int(remote_lamport))
+    return {"status": "OK", "seq": seq}
+
+
+>>>>>>> origin/aim
 async def wait_for_forwarder(tx_id: str) -> tuple[str, str | None]:
     deadline = time.monotonic() + WAIT_FOR_FORWARDER_SECONDS
     while True:

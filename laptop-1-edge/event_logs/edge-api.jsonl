@@ -1,0 +1,15 @@
+{"fisik":1796810803647,"lamport":1,"service":"edge-api","event":"kirim","seq":1796810803642,"ke":"cloud-api"}
+{"fisik":1796810804684,"lamport":4,"service":"edge-api","event":"terima","seq":1796810803642,"dari":"cloud-api","dari_lamport":3}
+{"fisik":1796811502059,"lamport":5,"service":"edge-api","event":"kirim","seq":1796811502044,"ke":"cloud-api"}
+{"fisik":1796811678423,"lamport":6,"service":"edge-api","event":"kirim","seq":1796811678416,"ke":"cloud-api"}
+{"fisik":1796811738249,"lamport":7,"service":"edge-api","event":"kirim","seq":1796811738242,"ke":"cloud-api"}
+{"fisik":1796811738645,"lamport":10,"service":"edge-api","event":"terima","seq":1796811738242,"dari":"cloud-api","dari_lamport":9}
+{"fisik":1796812021336,"lamport":11,"service":"edge-api","event":"kirim","seq":1796812021330,"ke":"cloud-api"}
+{"fisik":1796812063181,"lamport":12,"service":"edge-api","event":"kirim","seq":1796812063176,"ke":"cloud-api"}
+{"fisik":1796812063345,"lamport":15,"service":"edge-api","event":"terima","seq":1796812063176,"dari":"cloud-api","dari_lamport":14}
+{"fisik":1796812236137,"lamport":16,"service":"edge-api","event":"kirim","seq":1796812236130,"ke":"cloud-api"}
+{"fisik":1796812462777,"lamport":17,"service":"edge-api","event":"kirim","seq":1796812462770,"ke":"cloud-api"}
+{"fisik":1796812462912,"lamport":20,"service":"edge-api","event":"terima","seq":1796812462770,"dari":"cloud-api","dari_lamport":19}
+{"fisik":1796812818847,"lamport":21,"service":"edge-api","event":"kirim","seq":1796812818841,"ke":"cloud-api"}
+{"fisik":1796812849081,"lamport":22,"service":"edge-api","event":"kirim","seq":1796812849076,"ke":"cloud-api"}
+{"fisik":1796812849999,"lamport":25,"service":"edge-api","event":"terima","seq":1796812849076,"dari":"cloud-api","dari_lamport":24}
