@@ -1,0 +1,40 @@
+# Laptop B (Cloud): dua service, satu image.
+#   cloud-receiver : port 9090, menerima suara dari Edge (wajib token)
+#   cloud-board    : port 9091, papan hasil + rekap
+services:
+  cloud-receiver:
+    build: .
+    image: pilihkarya-cloud:latest
+    command: uvicorn app_receiver:app --host 0.0.0.0 --port 9090
+    ports:
+      - "${CLOUD_RECEIVER_HOST_PORT:-9090}:9090"
+    environment:
+      SHARED_TOKEN: ${SHARED_TOKEN:?Isi SHARED_TOKEN di file .env (salin dari .env.example)}
+      CLOUD_DATA_DIR: /app/data
+      CLOUD_LOG_DIR: /app/logs
+      EVENT_CLOCK_OFFSET_MS: ${EVENT_CLOCK_OFFSET_MS:-0}
+    volumes:
+      - cloud_data:/app/data
+      - cloud_logs:/app/logs
+    restart: unless-stopped
+
+  cloud-board:
+    build: .
+    image: pilihkarya-cloud:latest
+    command: uvicorn app_board:app --host 0.0.0.0 --port 9091
+    ports:
+      - "${CLOUD_BOARD_HOST_PORT:-9091}:9091"
+    environment:
+      EDGE_ORIGINS: "*"
+      CLOUD_DATA_DIR: /app/data
+      CLOUD_LOG_DIR: /app/logs
+    volumes:
+      - cloud_data:/app/data
+      - cloud_logs:/app/logs
+    depends_on:
+      - cloud-receiver
+    restart: unless-stopped
+
+volumes:
+  cloud_data:
+  cloud_logs:

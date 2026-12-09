@@ -1,0 +1,40 @@
+# Laptop A (Edge): dua service, satu image, satu volume data bersama.
+#   edge-api       : port 8080, bilik suara + validasi + buffer
+#   edge-forwarder : mengirim buffer ke Laptop B (alamat & token dari file .env)
+services:
+  edge-api:
+    build: .
+    image: pilihkarya-edge:latest
+    command: uvicorn app_edge:app --host 0.0.0.0 --port 8080
+    ports:
+      - "${EDGE_API_HOST_PORT:-8080}:8080"
+    environment: &edge-env
+      CLOUD_API_URL: ${CLOUD_API_URL:?Isi CLOUD_API_URL di file .env (salin dari .env.example)}
+      SHARED_TOKEN: ${SHARED_TOKEN:?Isi SHARED_TOKEN di file .env (salin dari .env.example)}
+      WEB_ORIGINS: "*"
+      EDGE_DATA_DIR: /app/data
+      EDGE_LOG_DIR: /app/logs
+      EDGE_EVENT_LOG_DIR: /app/event_logs
+      EVENT_CLOCK_OFFSET_MS: ${EVENT_CLOCK_OFFSET_MS:-0}
+    volumes:
+      - edge_data:/app/data
+      - edge_logs:/app/logs
+      - "${EDGE_EVENT_LOG_HOST_PATH:-./event_logs}:/app/event_logs"
+    restart: unless-stopped
+
+  edge-forwarder:
+    build: .
+    image: pilihkarya-edge:latest
+    command: python -u forwarder.py
+    environment: *edge-env
+    volumes:
+      - edge_data:/app/data
+      - edge_logs:/app/logs
+      - "${EDGE_EVENT_LOG_HOST_PATH:-./event_logs}:/app/event_logs"
+    depends_on:
+      - edge-api
+    restart: unless-stopped
+
+volumes:
+  edge_data:
+  edge_logs:
