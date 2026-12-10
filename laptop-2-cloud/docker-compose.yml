@@ -7,13 +7,9 @@ services:
     image: pilihkarya-cloud:latest
     command: uvicorn app_receiver:app --host 0.0.0.0 --port 9090
     ports:
-<<<<<<< HEAD
-      - "9090:9090"
-=======
       - "${CLOUD_RECEIVER_HOST_PORT:-9090}:9090"
->>>>>>> origin/aim
     environment:
-      SHARED_TOKEN: ${SHARED_TOKEN:?Isi SHARED_TOKEN di file .env (salin dari .env.example)}
+      SHARED_TOKEN: kelompok5
       CLOUD_DATA_DIR: /app/data
       CLOUD_LOG_DIR: /app/logs
       EVENT_CLOCK_OFFSET_MS: ${EVENT_CLOCK_OFFSET_MS:-0}
@@ -27,11 +23,7 @@ services:
     image: pilihkarya-cloud:latest
     command: uvicorn app_board:app --host 0.0.0.0 --port 9091
     ports:
-<<<<<<< HEAD
-      - "9091:9091"
-=======
       - "${CLOUD_BOARD_HOST_PORT:-9091}:9091"
->>>>>>> origin/aim
     environment:
       EDGE_ORIGINS: "*"
       CLOUD_DATA_DIR: /app/data

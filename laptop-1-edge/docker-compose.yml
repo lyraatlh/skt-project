@@ -7,29 +7,19 @@ services:
     image: pilihkarya-edge:latest
     command: uvicorn app_edge:app --host 0.0.0.0 --port 8080
     ports:
-<<<<<<< HEAD
-      - "8080:8080"
-=======
       - "${EDGE_API_HOST_PORT:-8080}:8080"
->>>>>>> origin/aim
     environment: &edge-env
       CLOUD_API_URL: ${CLOUD_API_URL:?Isi CLOUD_API_URL di file .env (salin dari .env.example)}
       SHARED_TOKEN: ${SHARED_TOKEN:?Isi SHARED_TOKEN di file .env (salin dari .env.example)}
       WEB_ORIGINS: "*"
       EDGE_DATA_DIR: /app/data
       EDGE_LOG_DIR: /app/logs
-<<<<<<< HEAD
-    volumes:
-      - edge_data:/app/data
-      - edge_logs:/app/logs
-=======
       EDGE_EVENT_LOG_DIR: /app/event_logs
       EVENT_CLOCK_OFFSET_MS: ${EVENT_CLOCK_OFFSET_MS:-0}
     volumes:
       - edge_data:/app/data
       - edge_logs:/app/logs
       - "${EDGE_EVENT_LOG_HOST_PATH:-./event_logs}:/app/event_logs"
->>>>>>> origin/aim
     restart: unless-stopped
 
   edge-forwarder:
@@ -40,10 +30,7 @@ services:
     volumes:
       - edge_data:/app/data
       - edge_logs:/app/logs
-<<<<<<< HEAD
-=======
       - "${EDGE_EVENT_LOG_HOST_PATH:-./event_logs}:/app/event_logs"
->>>>>>> origin/aim
     depends_on:
       - edge-api
     restart: unless-stopped
